@@ -1,0 +1,16 @@
+# Gradle / Kotlin
+.gradle/
+.kotlin/
+build/
+local.properties
+
+# IDE
+.idea/
+*.iml
+
+# Build output
+build-output/
+
+# Signing keys
+*.jks
+*.keystore
