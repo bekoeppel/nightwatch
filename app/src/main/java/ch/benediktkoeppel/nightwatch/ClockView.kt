@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.Typeface
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -33,7 +34,10 @@ class ClockView(context: Context, private val hostWindow: Window? = null) :
     View(context), SensorEventListener {
 
     private val prefs = Prefs(context)
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.DEFAULT_BOLD
+    }
     private val digitBounds = Rect()
     private val format = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
     private val sensors = context.getSystemService(SensorManager::class.java)
