@@ -13,23 +13,30 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
@@ -46,9 +53,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 
 class SettingsActivity : ComponentActivity() {
@@ -87,6 +97,7 @@ private val NightColors = darkColorScheme(
 private fun SettingsScreen(prefs: Prefs, onBack: () -> Unit, onScreensaver: () -> Unit) {
     var textColor by remember { mutableIntStateOf(prefs.textColor) }
     var backgroundColor by remember { mutableIntStateOf(prefs.backgroundColor) }
+    var font by remember { mutableStateOf(prefs.font) }
     var brightness by remember { mutableFloatStateOf(prefs.brightness) }
 
     Scaffold(
@@ -115,14 +126,23 @@ private fun SettingsScreen(prefs: Prefs, onBack: () -> Unit, onScreensaver: () -
                         .clip(RoundedCornerShape(16.dp))
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp)),
                     update = {
-                        prefs.textColor = textColor
-                        prefs.backgroundColor = backgroundColor
+                        // Read here, so that a change redraws the preview from the saved settings.
+                        @Suppress("UNUSED_EXPRESSION")
+                        Triple(textColor, backgroundColor, font)
                         it.invalidate()
                     },
                 )
-                ColorSetting(stringResource(R.string.text_color), textColor) { textColor = it }
+                ColorSetting(stringResource(R.string.text_color), textColor) {
+                    prefs.textColor = it
+                    textColor = it
+                }
                 ColorSetting(stringResource(R.string.background_color), backgroundColor) {
+                    prefs.backgroundColor = it
                     backgroundColor = it
+                }
+                FontSetting(font) {
+                    prefs.font = it
+                    font = it
                 }
                 val brightnessLabel = stringResource(R.string.brightness)
                 ListItem(
@@ -147,6 +167,48 @@ private fun SettingsScreen(prefs: Prefs, onBack: () -> Unit, onScreensaver: () -
             }
         }
     }
+}
+
+@Composable
+private fun FontSetting(font: ClockFont, onChange: (ClockFont) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.font)) },
+        supportingContent = { Text(stringResource(font.label)) },
+        modifier = Modifier.clickable { open = true },
+    )
+    if (!open) return
+    AlertDialog(
+        onDismissRequest = { open = false },
+        title = { Text(stringResource(R.string.font)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
+                ClockFont.entries.forEach { option ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 52.dp)
+                            .selectable(selected = option == font, role = Role.RadioButton) {
+                                onChange(option)
+                                open = false
+                            },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = option == font, onClick = null)
+                        Text(
+                            stringResource(option.label),
+                            Modifier.padding(start = 16.dp).weight(1f),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                        Text("12:34", fontFamily = FontFamily(option.typeface), fontSize = 28.sp)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { open = false }) { Text(stringResource(R.string.cancel)) }
+        },
+    )
 }
 
 @Composable

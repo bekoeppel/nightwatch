@@ -5,7 +5,6 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
-import android.graphics.Typeface
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -34,10 +33,7 @@ class ClockView(context: Context, private val hostWindow: Window? = null) :
     View(context), SensorEventListener {
 
     private val prefs = Prefs(context)
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.DEFAULT_BOLD
-    }
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
     private val digitBounds = Rect()
     private val format = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
     private val sensors = context.getSystemService(SensorManager::class.java)
@@ -173,13 +169,16 @@ class ClockView(context: Context, private val hostWindow: Window? = null) :
         val availableWidth = long - 2 * (cutoutInset(portrait) + shiftX + long * 0.01f)
         val availableHeight = short - 2 * (shiftY + short * 0.02f)
 
+        // Size for the widest digit, so that the time never changes size or gets cut off.
+        paint.typeface = prefs.font.typeface
         paint.textSize = 100f
-        paint.getTextBounds("0", 0, 1, digitBounds)
+        paint.getTextBounds(DIGITS, 0, DIGITS.length, digitBounds)
+        val widestTime = 4 * DIGITS.maxOf { paint.measureText(it.toString()) } + paint.measureText(":")
         paint.textSize = 100f * min(
-            availableWidth / paint.measureText("00:00"),
+            availableWidth / widestTime,
             availableHeight / digitBounds.height(),
         )
-        paint.getTextBounds("0", 0, 1, digitBounds)
+        paint.getTextBounds(DIGITS, 0, DIGITS.length, digitBounds)
 
         // Drift slowly around the center; the periods differ so that the path keeps changing.
         val minute = time.hour * 60 + time.minute
@@ -200,4 +199,8 @@ class ClockView(context: Context, private val hostWindow: Window? = null) :
         (Color.green(color) * scale).roundToInt(),
         (Color.blue(color) * scale).roundToInt(),
     )
+
+    private companion object {
+        const val DIGITS = "0123456789"
+    }
 }

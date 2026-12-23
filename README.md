@@ -3,7 +3,7 @@
 A minimal night clock for Android. It shows the time in large digits, and nothing else.
 
 - 24h time across the full screen width, in landscape
-- Your own text and background colors (red on black by default)
+- Your own text and background colors (dark red on black by default), and a choice of fonts
 - Follows the light in the room, and goes dimmer than Android's minimum brightness
 - Shifts slightly every minute to prevent burn-in
 - Runs as an app or as Android's screensaver while charging
